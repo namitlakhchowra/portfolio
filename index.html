@@ -159,6 +159,11 @@ a:focus-visible, button:focus-visible, .job-head:focus-visible { outline: 2px so
 nav a.active { font-weight: 600; }
 .run-plot { margin: 20px 0 0; padding: 16px; border: 1px solid var(--line); border-radius: 8px; }
 .run-plot figcaption { margin-bottom: 10px; font-size: .88rem; }
+.grpo-example p { margin: 10px 0 0; color: var(--desc); font-size: .87rem; }
+.grpo-example table { width: 100%; margin-top: 14px; border-collapse: collapse; font: .82rem/1.5 var(--mono); }
+.grpo-example :is(th, td) { padding: 5px 3px; text-align: right; border-bottom: 1px solid var(--line); }
+.grpo-example th:first-child { text-align: left; }
+.grpo-example .correct-answer { font-weight: 700; color: var(--accent); }
 .result-image, .result-image img { display: block; width: 100%; height: auto; border: 0; border-radius: 4px; }
 .rag-flow { display: flex; gap: 20px; list-style: none; margin: 20px 0 4px; padding: 0; }
 .rag-flow li { flex: 1; position: relative; margin: 0; border-top: 1px solid var(--accent); padding-top: 10px; }
@@ -354,11 +359,18 @@ main .pixel-edge { bottom: calc(100% + 12px); }
           <li>Implemented Group Relative Policy Optimization (GRPO) for Qwen2.5-0.5B-Instruct using rank-8 LoRA adapters.</li>
           <li>Sampled four solutions per GSM8K training question and rewarded correct final answers. Each solution’s training signal depended on how it scored against the other three.</li>
         </ul>
-        <figure class="run-plot"><figcaption>Accuracy on the same 50 GSM8K test questions</figcaption>
-          <ul class="rag-flow">
-            <li><strong>Before training</strong><span>23 of 50 correct · 46%</span></li>
-            <li><strong>After GRPO</strong><span>23 of 50 correct · 46%</span></li>
-          </ul>
+        <figure class="run-plot grpo-example"><figcaption>One question, four sampled answers · Training step 4</figcaption>
+          <p>After spending $8 a day for a week, Emma has $44 left. She withdraws as many $5 bills as possible. How much stays in her account?</p>
+          <table aria-label="Recorded answers and their GRPO training signals">
+            <thead><tr><th scope="col">Sample</th><th scope="col">Answer</th><th scope="col">Reward</th><th scope="col">Advantage</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">1</th><td>$44</td><td>0</td><td>−0.58</td></tr>
+              <tr><th scope="row">2</th><td>$45</td><td>0</td><td>−0.58</td></tr>
+              <tr><th scope="row">3</th><td>$44</td><td>0</td><td>−0.58</td></tr>
+              <tr class="correct-answer"><th scope="row">4</th><td>$4</td><td>1</td><td>+1.73</td></tr>
+            </tbody>
+          </table>
+          <p>Only the fourth response found the $4 remainder, so it received the group’s only positive advantage.</p>
         </figure>
       </div>
     </div>
