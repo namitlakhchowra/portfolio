@@ -270,9 +270,72 @@ main .pixel-edge { bottom: calc(100% + 12px); }
 <body>
 <header class="cover" aria-labelledby="cover-title">
   <span class="cover-mark" aria-hidden="true">NMTLKH</span>
+
+.reading-progress {
+  position: fixed; inset: 0 0 auto; height: 3px; background: var(--accent);
+  transform-origin: left; transform: scaleX(0); z-index: 10; pointer-events: none;
+}
+#projects .row:last-of-type { border-bottom: 0; }
+@media (min-width: 1120px) {
+  main { max-width: min(1120px, 100vw - 304px); }
+  nav { left: max(16px, calc(50% - 696px)); }
+  #projects {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: clamp(32px, 4vw, 64px); row-gap: 32px;
+  }
+  #projects h2 { grid-column: 1 / -1; margin: 0; }
+  #projects .row { padding: 0; border: 0; }
+  #projects .row:nth-of-type(n+3) { border-top: 1px solid var(--line); padding-top: 32px; }
+  #projects .row > div { display: flex; flex-direction: column; height: 100%; }
+  #projects ul { margin-bottom: 18px; }
+  .run-plot { margin-top: auto; }
+  .desc { max-width: 68ch; }
+}
+@media (max-width: 560px) {
+  body::before { display: none; }
+  main, .site-tools { padding-inline: 18px; }
+  .cover-note { font-size: .69rem; }
+  .cover-enter { margin-top: 18px; padding: 9px 16px; gap: 14px; }
+  .cover { padding-bottom: 42px; }
+  h2 { margin-bottom: 16px; padding-bottom: 10px; }
+  .job { gap: 12px; }
+  .logo { width: 38px; height: 38px; }
+  #projects .tags { margin-bottom: 6px; }
+  #projects ul { padding-left: 16px; }
+  .run-plot { padding: 10px; margin-top: 14px; }
+  .grpo-example table { font-size: clamp(10px, 3.2vw, 13px); }
+  .links li:last-child { flex-wrap: wrap; gap: 4px 12px; }
+  .links a { overflow-wrap: anywhere; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .link-arrow { display: inline-block; }
+  .link-arrow, .cover-enter span, .social-icon, .run-plot, nav a, .cover-enter, #projects h3 a {
+    transition: transform .25s ease, color .25s ease, background-color .25s ease, border-color .25s ease;
+  }
+  @media (hover: hover) {
+    #projects a:hover .link-arrow { transform: translate(3px,-3px); }
+    .social-icon:hover, .run-plot:hover { transform: translateY(-3px); }
+    .run-plot:hover { border-color: var(--rule); }
+    .cover-enter:hover span { transform: translateY(3px); }
+    nav a:hover { color: var(--fg); }
+    .links a:hover { color: var(--accent); }
+  }
+  @supports (animation-timeline: view()) {
+    @keyframes enter-section {
+      from { opacity: .45; translate: 0 14px; }
+      to { opacity: 1; translate: 0 0; }
+    }
+    #about, main section > :is(h2, .row, .job, .links) {
+      animation: enter-section linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry-crossing 13vh;
+    }
+  }
+}
   <div class="cover-art" aria-hidden="true">
     <img src="images/cover-knot.webp" width="780" height="780" alt="" fetchpriority="high">
     <canvas></canvas>
+<div class="reading-progress" aria-hidden="true"></div>
   </div>
   <p class="cover-note">LEARNING IS THE ULTIMATE LIVING</p>
   <div class="cover-foot">
@@ -457,12 +520,14 @@ main .pixel-edge { bottom: calc(100% + 12px); }
       var margin = parseFloat(getComputedStyle(section).scrollMarginTop) || 0;
       return Math.min(maxScroll, Math.max(0, top - margin));
     });
+  var bar = document.querySelector('.reading-progress');
     var current = 0;
     while (current + 1 < stops.length && scroll > 0 && scroll + 0.5 >= stops[current + 1]) current++;
     if (desktop.matches) {
       var center = linkCenter(links[current]);
       if (current + 1 < stops.length && stops[current + 1] > stops[current]) {
         var progress = Math.max(0, (scroll - stops[current]) / (stops[current + 1] - stops[current]));
+    bar.style.transform = 'scaleX(' + (maxScroll ? Math.min(1, scroll / maxScroll) : 0) + ')';
         center += progress * (linkCenter(links[current + 1]) - center);
       }
       sidebar.style.setProperty('--indicator-y', center + 'px');
@@ -475,7 +540,7 @@ main .pixel-edge { bottom: calc(100% + 12px); }
   }
   window.addEventListener('scroll', update, { passive: true });
   window.addEventListener('resize', update);
-  new ResizeObserver(update).observe(document.querySelector('main'));
+  new ResizeObserver(update).observe(document.body);
   update();
   var job = document.querySelector('.job'), jb = job.querySelector('.job-head');
   jb.addEventListener('click', function () {

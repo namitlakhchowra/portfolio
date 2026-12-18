@@ -50,7 +50,7 @@
     if (!gl) return null;
     const vertex = `
       attribute vec2 angles;
-      uniform float turn;
+      uniform float turn, tilt;
       varying vec3 normal;
       vec3 curve(float t) {
         float r = 1.68 + .72 * cos(3. * t);
@@ -61,6 +61,7 @@
         p.xy=mat2(c,-s,s,c)*p.xy;
         c=cos(.74); s=sin(.74); p.yz=mat2(c,-s,s,c)*p.yz;
         c=cos(turn); s=sin(turn); p.xz=mat2(c,-s,s,c)*p.xz;
+        c=cos(tilt); s=sin(tilt); p.yz=mat2(c,-s,s,c)*p.yz;
         return p;
       }
       void main() {
@@ -114,7 +115,8 @@
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(triangles), gl.STATIC_DRAW);
     gl.enable(gl.DEPTH_TEST);
     const turn = gl.getUniformLocation(program, 'turn');
-    return angle => {
+    const tilt = gl.getUniformLocation(program, 'tilt');
+    return (angle, pitch) => {
       const size = Math.max(1, Math.round(art.clientWidth * Math.min(devicePixelRatio, 2)));
       if (canvas.width !== size || canvas.height !== size) {
         canvas.width = canvas.height = size;
@@ -122,11 +124,26 @@
       }
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.uniform1f(turn, angle);
+      gl.uniform1f(tilt, pitch);
       gl.drawElements(gl.TRIANGLES, triangles.length, gl.UNSIGNED_SHORT, 0);
     };
   }
 
   let renderKnot, scheduled = false;
+  let x = 0, y = 0, targetX = 0, targetY = 0;
+  function resetPointer() {
+    targetX = targetY = 0;
+    schedule();
+  }
+  cover.addEventListener('pointermove', event => {
+    if (reduced.matches || event.pointerType !== 'mouse') return;
+    const rect = cover.getBoundingClientRect();
+    targetX = (event.clientX / rect.width - .5) * .34;
+    targetY = ((event.clientY - rect.top) / rect.height - .5) * .24;
+    schedule();
+  });
+  cover.addEventListener('pointerleave', resetPointer);
+  addEventListener('blur', resetPointer);
   function paint() {
     scheduled = false;
     drawEdges();
@@ -135,13 +152,18 @@
     const travel = reduced.matches ? 0 : Math.max(0, Math.min(1, scrollY / height));
     art.style.setProperty('--drift', height * travel * .34 + 'px');
     art.style.setProperty('--fallback-turn', travel * 150 + 'deg');
-    if (travel === 0) {
+    if (reduced.matches) x = y = targetX = targetY = 0;
+    x += (targetX - x) * .14;
+    y += (targetY - y) * .14;
+    if (Math.abs(targetX - x) + Math.abs(targetY - y) > .0005) schedule();
+    else { x = targetX; y = targetY; }
+    if (reduced.matches || (travel === 0 && !x && !y && !renderKnot)) {
       art.classList.remove('has-mesh');
       return;
     }
     if (renderKnot === undefined) renderKnot = createKnotRenderer();
     if (renderKnot) {
-      renderKnot(travel * Math.PI * 1.5);
+      renderKnot(travel * Math.PI * 1.5 + x, y);
       art.classList.add('has-mesh');
     }
   }
