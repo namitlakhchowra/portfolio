@@ -265,11 +265,6 @@ main .pixel-edge { bottom: calc(100% + 12px); }
   .cover-art { width: min(52vw, 58svh); }
   .cover h1 { font-size: 10vh; }
 }
-</style>
-</head>
-<body>
-<header class="cover" aria-labelledby="cover-title">
-  <span class="cover-mark" aria-hidden="true">NMTLKH</span>
 
 .reading-progress {
   position: fixed; inset: 0 0 auto; height: 3px; background: var(--accent);
@@ -332,10 +327,15 @@ main .pixel-edge { bottom: calc(100% + 12px); }
     }
   }
 }
+</style>
+</head>
+<body>
+<div class="reading-progress" aria-hidden="true"></div>
+<header class="cover" aria-labelledby="cover-title">
+  <span class="cover-mark" aria-hidden="true">NMTLKH</span>
   <div class="cover-art" aria-hidden="true">
     <img src="images/cover-knot.webp" width="780" height="780" alt="" fetchpriority="high">
     <canvas></canvas>
-<div class="reading-progress" aria-hidden="true"></div>
   </div>
   <p class="cover-note">LEARNING IS THE ULTIMATE LIVING</p>
   <div class="cover-foot">
@@ -508,26 +508,26 @@ main .pixel-edge { bottom: calc(100% + 12px); }
     return link.offsetTop + link.offsetHeight / 2;
   }
 
+  var bar = document.querySelector('.reading-progress');
   var cover = document.querySelector('.cover');
   function update() {
     var scroll = Math.max(0, window.scrollY);
     var coverHeight = cover.offsetHeight;
     document.body.classList.toggle('on-cover', scroll < coverHeight - 96);
     var maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    bar.style.transform = 'scaleX(' + (maxScroll ? Math.min(1, scroll / maxScroll) : 0) + ')';
     var stops = secs.map(function (section, i) {
       if (i === 0) return Math.min(coverHeight, maxScroll);
       var top = section.getBoundingClientRect().top + window.scrollY;
       var margin = parseFloat(getComputedStyle(section).scrollMarginTop) || 0;
       return Math.min(maxScroll, Math.max(0, top - margin));
     });
-  var bar = document.querySelector('.reading-progress');
     var current = 0;
     while (current + 1 < stops.length && scroll > 0 && scroll + 0.5 >= stops[current + 1]) current++;
     if (desktop.matches) {
       var center = linkCenter(links[current]);
       if (current + 1 < stops.length && stops[current + 1] > stops[current]) {
         var progress = Math.max(0, (scroll - stops[current]) / (stops[current + 1] - stops[current]));
-    bar.style.transform = 'scaleX(' + (maxScroll ? Math.min(1, scroll / maxScroll) : 0) + ')';
         center += progress * (linkCenter(links[current + 1]) - center);
       }
       sidebar.style.setProperty('--indicator-y', center + 'px');
