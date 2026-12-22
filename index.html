@@ -159,6 +159,11 @@ a:focus-visible, button:focus-visible, .job-head:focus-visible { outline: 2px so
 nav a.active { font-weight: 600; }
 .run-plot { margin: 20px 0 0; padding: 16px; border: 1px solid var(--line); border-radius: 8px; }
 .run-plot figcaption { margin-bottom: 10px; font-size: .88rem; }
+.grpo-example p { margin: 10px 0 0; color: var(--desc); font-size: .87rem; }
+.grpo-example table { width: 100%; margin-top: 14px; border-collapse: collapse; font: .82rem/1.5 var(--mono); }
+.grpo-example :is(th, td) { padding: 5px 3px; text-align: right; border-bottom: 1px solid var(--line); }
+.grpo-example th:first-child { text-align: left; }
+.grpo-example .correct-answer { font-weight: 700; color: var(--accent); }
 .result-image, .result-image img { display: block; width: 100%; height: auto; border: 0; border-radius: 4px; }
 .rag-flow { display: flex; gap: 20px; list-style: none; margin: 20px 0 4px; padding: 0; }
 .rag-flow li { flex: 1; position: relative; margin: 0; border-top: 1px solid var(--accent); padding-top: 10px; }
@@ -219,7 +224,7 @@ nav a.active { font-weight: 600; }
   transform: translate(-50%, var(--drift, 0px)); pointer-events: none;
 }
 .cover-art img, .cover-art canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.cover-art canvas { visibility: hidden; }
+.cover-art canvas { visibility: hidden; inset: -30%; width: 160%; height: 160%; }
 .cover-art.has-mesh canvas { visibility: visible; }
 .cover-art.has-mesh img { visibility: hidden; }
 .cover-art img { transform: rotate(var(--fallback-turn, 0deg)); }
@@ -260,9 +265,72 @@ main .pixel-edge { bottom: calc(100% + 12px); }
   .cover-art { width: min(52vw, 58svh); }
   .cover h1 { font-size: 10vh; }
 }
+
+.reading-progress {
+  position: fixed; inset: 0 0 auto; height: 3px; background: var(--accent);
+  transform-origin: left; transform: scaleX(0); z-index: 10; pointer-events: none;
+}
+#projects .row:last-of-type { border-bottom: 0; }
+@media (min-width: 1120px) {
+  main { max-width: min(1120px, 100vw - 304px); }
+  nav { left: max(16px, calc(50% - 696px)); }
+  #projects {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: clamp(32px, 4vw, 64px); row-gap: 32px;
+  }
+  #projects h2 { grid-column: 1 / -1; margin: 0; }
+  #projects .row { padding: 0; border: 0; }
+  #projects .row:nth-of-type(n+3) { border-top: 1px solid var(--line); padding-top: 32px; }
+  #projects .row > div { display: flex; flex-direction: column; height: 100%; }
+  #projects ul { margin-bottom: 18px; }
+  .run-plot { margin-top: auto; }
+  .desc { max-width: 68ch; }
+}
+@media (max-width: 560px) {
+  body::before { display: none; }
+  main, .site-tools { padding-inline: 18px; }
+  .cover-note { font-size: .69rem; }
+  .cover-enter { margin-top: 18px; padding: 9px 16px; gap: 14px; }
+  .cover { padding-bottom: 42px; }
+  h2 { margin-bottom: 16px; padding-bottom: 10px; }
+  .job { gap: 12px; }
+  .logo { width: 38px; height: 38px; }
+  #projects .tags { margin-bottom: 6px; }
+  #projects ul { padding-left: 16px; }
+  .run-plot { padding: 10px; margin-top: 14px; }
+  .grpo-example table { font-size: clamp(10px, 3.2vw, 13px); }
+  .links li:last-child { flex-wrap: wrap; gap: 4px 12px; }
+  .links a { overflow-wrap: anywhere; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .link-arrow { display: inline-block; }
+  .link-arrow, .cover-enter span, .social-icon, .run-plot, nav a, .cover-enter, #projects h3 a {
+    transition: transform .25s ease, color .25s ease, background-color .25s ease, border-color .25s ease;
+  }
+  @media (hover: hover) {
+    #projects a:hover .link-arrow { transform: translate(3px,-3px); }
+    .social-icon:hover, .run-plot:hover { transform: translateY(-3px); }
+    .run-plot:hover { border-color: var(--rule); }
+    .cover-enter:hover span { transform: translateY(3px); }
+    nav a:hover { color: var(--fg); }
+    .links a:hover { color: var(--accent); }
+  }
+  @supports (animation-timeline: view()) {
+    @keyframes enter-section {
+      from { opacity: .45; translate: 0 14px; }
+      to { opacity: 1; translate: 0 0; }
+    }
+    #about, main section > :is(h2, .row, .job, .links) {
+      animation: enter-section linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry-crossing 13vh;
+    }
+  }
+}
 </style>
 </head>
 <body>
+<div class="reading-progress" aria-hidden="true"></div>
 <header class="cover" aria-labelledby="cover-title">
   <span class="cover-mark" aria-hidden="true">NMTLKH</span>
   <div class="cover-art" aria-hidden="true">
@@ -354,11 +422,18 @@ main .pixel-edge { bottom: calc(100% + 12px); }
           <li>Implemented Group Relative Policy Optimization (GRPO) for Qwen2.5-0.5B-Instruct using rank-8 LoRA adapters.</li>
           <li>Sampled four solutions per GSM8K training question and rewarded correct final answers. Each solution’s training signal depended on how it scored against the other three.</li>
         </ul>
-        <figure class="run-plot"><figcaption>Accuracy on the same 50 GSM8K test questions</figcaption>
-          <ul class="rag-flow">
-            <li><strong>Before training</strong><span>23 of 50 correct · 46%</span></li>
-            <li><strong>After GRPO</strong><span>23 of 50 correct · 46%</span></li>
-          </ul>
+        <figure class="run-plot grpo-example"><figcaption>One question, four sampled answers · Training step 4</figcaption>
+          <p>After spending $8 a day for a week, Emma has $44 left. She withdraws as many $5 bills as possible. How much stays in her account?</p>
+          <table aria-label="Recorded answers and their GRPO training signals">
+            <thead><tr><th scope="col">Sample</th><th scope="col">Answer</th><th scope="col">Reward</th><th scope="col">Advantage</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">1</th><td>$44</td><td>0</td><td>−0.58</td></tr>
+              <tr><th scope="row">2</th><td>$45</td><td>0</td><td>−0.58</td></tr>
+              <tr><th scope="row">3</th><td>$44</td><td>0</td><td>−0.58</td></tr>
+              <tr class="correct-answer"><th scope="row">4</th><td>$4</td><td>1</td><td>+1.73</td></tr>
+            </tbody>
+          </table>
+          <p>Only the fourth response found the $4 remainder, so it received the group’s only positive advantage.</p>
         </figure>
       </div>
     </div>
@@ -433,12 +508,14 @@ main .pixel-edge { bottom: calc(100% + 12px); }
     return link.offsetTop + link.offsetHeight / 2;
   }
 
+  var bar = document.querySelector('.reading-progress');
   var cover = document.querySelector('.cover');
   function update() {
     var scroll = Math.max(0, window.scrollY);
     var coverHeight = cover.offsetHeight;
     document.body.classList.toggle('on-cover', scroll < coverHeight - 96);
     var maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    bar.style.transform = 'scaleX(' + (maxScroll ? Math.min(1, scroll / maxScroll) : 0) + ')';
     var stops = secs.map(function (section, i) {
       if (i === 0) return Math.min(coverHeight, maxScroll);
       var top = section.getBoundingClientRect().top + window.scrollY;
@@ -463,7 +540,7 @@ main .pixel-edge { bottom: calc(100% + 12px); }
   }
   window.addEventListener('scroll', update, { passive: true });
   window.addEventListener('resize', update);
-  new ResizeObserver(update).observe(document.querySelector('main'));
+  new ResizeObserver(update).observe(document.body);
   update();
   var job = document.querySelector('.job'), jb = job.querySelector('.job-head');
   jb.addEventListener('click', function () {
